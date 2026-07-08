@@ -1,1 +1,4 @@
 Load_Touch_xTask_V3a/wifiSecrets.h
+*.zip
+Load_Touch_xTask_V3a/build/
+Load_Touch_xTask_V3a/littlefs.bin
