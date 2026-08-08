@@ -148,15 +148,15 @@ int calEntry(int dummy)
 {
 	calOff_I = 0.0; 
 	calOff_V = 0.0; 
-  calOffLo_T = 0.0;
-  calOffHi_T = 0.0;
+  calActualLo_T = CAL_T_UNSET;
+  calActualHi_T = CAL_T_UNSET;
 	return 0;
 }
 int calSave (int dummy)
 {
     // adjust value of High Cal values (halCal[X].hiCalVal) up or down by offset value
 	// don't allow Hi cal if cal point values are too low.
-	Serial.printf("CAL: Voff %1.3f, Ioff %1.3f, ToffL %1.3f, ToffH %1.3f\n", calOff_V, calOff_I, calOffLo_T, calOffHi_T);
+	Serial.printf("CAL: Voff %1.3f, Ioff %1.3f, Tlo %1.3f, Thi %1.3f\n", calOff_V, calOff_I, calActualLo_T, calActualHi_T);
 	if (abs(calOff_V) >= SMALL_DIFF)
 	{
 		if(meas.ADSvolts  > 10)
@@ -202,21 +202,30 @@ int calSave (int dummy)
 			errorKill(false, false, meas.ADSamps , "Value too low for current calibration.", false);
 	}
 
-	if(abs(calOffLo_T) > SMALL_DIFF)
+	// Low point: user has entered the actual (e.g. room) temperature while the
+	// thermistor is stable at that temperature. Capture the live ADC count that
+	// goes with it, and set the real-world value directly (no offset math).
+	if(calActualLo_T > CAL_T_UNSET)
 	{
-		Serial.printf("ESP_T: loCalTemp from: %5.3f [%i], ", halCal[ESP_T].lowCalVal, halCal[ESP_T].lowCalCount);
-		halCal[ESP_T].lowCalVal += calOffLo_T;
+		Serial.printf("ESP_T: lowCal from Val %5.3f [%i], ", halCal[ESP_T].lowCalVal, halCal[ESP_T].lowCalCount);
+		halCal[ESP_T].lowCalCount = ADCcount.ESPt; // live count at this temp
+		halCal[ESP_T].lowCalVal = calActualLo_T;   // actual temp, set directly
 		valChanged(VAL_CHGD);
-		Serial.printf("to: %5.3f [%i]\n", halCal[ESP_T].lowCalVal, halCal[ESP_T].lowCalCount);
+		Serial.printf("to Val %5.3f [%i]\n", halCal[ESP_T].lowCalVal, halCal[ESP_T].lowCalCount);
 	}
-	if(abs(calOffHi_T) > SMALL_DIFF)
+	// High point: same idea, taken with the thermistor held at the heated
+	// reference temperature (e.g. ~60 deg C).
+	if(calActualHi_T > CAL_T_UNSET)
 	{
-		Serial.printf("ESP_T: hiCalTemp from: %5.3f [%i], ", halCal[ESP_T].hiCalVal, halCal[ESP_T].hiCalCount);
-		halCal[ESP_T].hiCalVal += calOffHi_T;
+		Serial.printf("ESP_T: hiCal from Val %5.3f [%i], ", halCal[ESP_T].hiCalVal, halCal[ESP_T].hiCalCount);
+		halCal[ESP_T].hiCalCount = ADCcount.ESPt; // live count at this temp
+		halCal[ESP_T].hiCalVal = calActualHi_T;   // actual temp, set directly
 		valChanged(VAL_CHGD);
-		Serial.printf("to: %5.3f [%i]\n", halCal[ESP_T].hiCalVal, halCal[ESP_T].hiCalCount);
+		Serial.printf("to Val %5.3f [%i]\n", halCal[ESP_T].hiCalVal, halCal[ESP_T].hiCalCount);
 	}
-	calOffHi_T = calOffLo_T = 0.0;
+	// ESPtoT() already builds its scale table from these two (count, val) points
+	// via fmap() on every reading - nothing else to compute here.
+	calActualLo_T = calActualHi_T = CAL_T_UNSET;
 	return 0;
 }
 

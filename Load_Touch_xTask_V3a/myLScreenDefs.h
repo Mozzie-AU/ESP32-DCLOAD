@@ -215,7 +215,11 @@ struct  valFmt {
 */
 #define iHost 		myID.instName
 #define tsRota		sc.tsRot
-float calOffLo_T, calOffHi_T;
+
+// --- Temp sensor calibration: direct actual-temperature entry (replaces old offset method) ---
+#define CAL_MENU 		3			// currentMenu value while the Cal screen is active
+#define CAL_T_UNSET	(0.0)	// field value meaning "not entered" - see calSave()
+float calActualLo_T = CAL_T_UNSET, calActualHi_T = CAL_T_UNSET; // actual temp (deg C) entered by user at each cal point
 // READINGS VARIABLES 
 #define vReading 	meas.ADSvolts
 #define iReading 	meas.ADSamps
@@ -279,8 +283,8 @@ valFmt setVals[NUMSETTINGS] = {
    //CAL MENU - 3
    {&calOff_V, 2, 1,-5.0, 5.0, sx(READX),sy(TOPLINE+0*BVSPACE +5), 'F', "", VOLT_COL,3,1,3, NULL},     // Calibration (variable => 0.0 on entering Cal menu)
    {&calOff_I, 2, 1,-2.0, 2.0, sx(READX),sy(TOPLINE+1*BVSPACE-5), 'F', "", AMP_COL,3,1,3, NULL},   
-   {&calOffLo_T, 2, 1,-30, 30, sx(READX),sy(TOPLINE+2*BVSPACE-5), 'F', "", TEMP_COL,3,2,1, NULL},   
-   {&calOffHi_T, 2, 1,-30, 30, sx(READX),sy(TOPLINE+3*BVSPACE-5), 'F', "", TEMP_COL,3,2,1, NULL},   
+   {&calActualLo_T, 2, 1, 0.0, 99.9, sx(READX),sy(TOPLINE+2*BVSPACE-5), 'F', "", TEMP_COL,3,2,1, NULL},  // enter actual room temp here
+   {&calActualHi_T, 2, 1, 0.0, 99.9, sx(READX),sy(TOPLINE+3*BVSPACE-5), 'F', "", TEMP_COL,3,2,1, NULL},  // enter actual heated temp here
 
  #define SET_ID (SET_CAL + 4)
    // ID MENU  - NOT USED
