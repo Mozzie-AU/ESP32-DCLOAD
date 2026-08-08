@@ -424,8 +424,21 @@ void loop() /**************** LOOP ***************************/
     meas.ESPtemp = readESP_T(); // update temp 
     if( meas.ESPtemp > TMAXOP) // slow response
     {
-      onOffKill(0, false);
-      errorKill(true, true, meas.ESPtemp, "Maximum temperature exceeded", true);      
+      if(currentMenu == CAL_MENU)
+      {
+        // Still cut the load output for safety - that's never suppressed.
+        // But don't pop a modal error screen over the Cal menu: with the
+        // thermistor deliberately heated to the upper reference point, an
+        // as-yet-uncalibrated reading can read >TMAXOP before the new cal
+        // values are saved, and the popup would block reaching the Save
+        // button to actually complete the calibration.
+        onOffKill(0, false);
+      }
+      else
+      {
+        onOffKill(0, false);
+        errorKill(true, true, meas.ESPtemp, "Maximum temperature exceeded", true);
+      }
     }
     //setFan(60);
     fanControl();
